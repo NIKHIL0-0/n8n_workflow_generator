@@ -1,0 +1,170 @@
+{
+  "templates": [
+    {
+      "id": "tpl_google_calendar_telegram",
+      "name": "Google Calendar to Telegram Sync",
+      "prompt": "Sync Google Calendar events to a Telegram channel",
+      "description": "Triggers on new events in Google Calendar and posts details to Telegram.",
+      "components": [
+        "trigger.googleCalendar",
+        "action.telegram"
+      ],
+      "workflow": {
+        "name": "Google Calendar to Telegram Sync",
+        "nodes": [
+          {
+            "id": "node-1",
+            "name": "Calendar Trigger",
+            "type": "n8n-nodes-base.googleCalendarTrigger",
+            "typeVersion": 1,
+            "position": [
+              250,
+              300
+            ],
+            "parameters": {
+              "calendarId": "primary"
+            }
+          },
+          {
+            "id": "node-2",
+            "name": "Telegram Node",
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1,
+            "position": [
+              500,
+              300
+            ],
+            "parameters": {
+              "updates": "getUpdates",
+              "operation": "sendMessage",
+              "chatId": "YOUR_CHAT_ID",
+              "text": "New Event: {{ $json.summary }} starting at {{ $json.start.dateTime }}"
+            }
+          }
+        ],
+        "connections": {
+          "Calendar Trigger": {
+            "main": [
+              [
+                {
+                  "node": "Telegram Node",
+                  "type": "main",
+                  "index": 0
+                }
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "tpl_sheets_gmail_ai",
+      "name": "AI Lead Summarizer to Email",
+      "prompt": "Read rows from Google Sheets, summarize content with OpenAI, and send Gmail notifications",
+      "description": "Fetches rows from a sheet, runs an OpenAI summarization prompt, and emails the results.",
+      "components": [
+        "trigger.webhook",
+        "action.googleSheets",
+        "action.openai",
+        "action.gmail"
+      ],
+      "workflow": {
+        "name": "AI Lead Summarizer to Email",
+        "nodes": [
+          {
+            "id": "node-1",
+            "name": "Webhook Trigger",
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 1,
+            "position": [
+              250,
+              300
+            ],
+            "parameters": {
+              "path": "leads",
+              "httpMethod": "POST"
+            }
+          },
+          {
+            "id": "node-2",
+            "name": "Read Sheet Node",
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 1,
+            "position": [
+              500,
+              300
+            ],
+            "parameters": {
+              "operation": "readRow"
+            }
+          },
+          {
+            "id": "node-3",
+            "name": "OpenAI Summarizer",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1,
+            "position": [
+              750,
+              300
+            ],
+            "parameters": {
+              "model": "gpt-4o-mini",
+              "prompt": "Summarize this lead data: {{ $json.body }}"
+            }
+          },
+          {
+            "id": "node-4",
+            "name": "Gmail Sender",
+            "type": "n8n-nodes-base.gmail",
+            "typeVersion": 1,
+            "position": [
+              1000,
+              300
+            ],
+            "parameters": {
+              "operation": "send",
+              "to": "sales@example.com",
+              "subject": "New Summarized Lead Alert",
+              "body": "Lead Summary:\n\n{{ $json.text }}"
+            }
+          }
+        ],
+        "connections": {
+          "Webhook Trigger": {
+            "main": [
+              [
+                {
+                  "node": "Read Sheet Node",
+                  "type": "main",
+                  "index": 0
+                }
+              ]
+            ]
+          },
+          "Read Sheet Node": {
+            "main": [
+              [
+                {
+                  "node": "OpenAI Summarizer",
+                  "type": "main",
+                  "index": 0
+                }
+              ]
+            ]
+          },
+          "OpenAI Summarizer": {
+            "main": [
+              [
+                {
+                  "node": "Gmail Sender",
+                  "type": "main",
+                  "index": 0
+                }
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
